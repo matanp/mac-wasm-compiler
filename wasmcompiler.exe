@@ -1,0 +1,2 @@
+#!/bin/bash
+exec /Users/matan/Documents/Bento/wasm/wasm-compiler-macos "$@"

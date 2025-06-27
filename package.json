@@ -1,0 +1,30 @@
+{
+  "name": "wasm-compiler",
+  "version": "1.0.0",
+  "description": "WebAssembly compiler using AssemblyScript",
+  "main": "wasm-compiler.js",
+  "bin": {
+    "wasm-compiler": "./wasm-compiler.js"
+  },
+  "scripts": {
+    "build": "pkg wasm-compiler.js --target node18-macos-x64 --output wasm-compiler-macos",
+    "build-all": "pkg wasm-compiler.js --targets node18-macos-x64,node18-linux-x64,node18-win-x64"
+  },
+  "dependencies": {
+    "assemblyscript": "^0.27.37"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "keywords": [
+    "webassembly",
+    "wasm",
+    "assemblyscript",
+    "compiler"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

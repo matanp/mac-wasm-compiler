@@ -1,0 +1,86 @@
+#!/bin/bash
+
+# Check if AssemblyScript is installed
+if ! command -v npx &> /dev/null; then
+    echo "❌ npx not found. Please install Node.js"
+    exit 1
+fi
+
+# Show help if no arguments or --help
+if [ $# -eq 0 ] || [ "$1" = "--help" ]; then
+    echo "WebAssembly Compiler using AssemblyScript"
+    echo ""
+    echo "Usage: wasm-compiler <input.ts> [output.wasm] [options]"
+    echo ""
+    echo "Arguments:"
+    echo "  input.ts       Input TypeScript file"
+    echo "  output.wasm    Output WebAssembly file (optional)"
+    echo ""
+    echo "Options:"
+    echo "  --optimize     Enable optimizations (-O3)"
+    echo "  --debug        Include debug information"
+    echo "  --text         Also output .wat text format"
+    echo "  --help         Show this help"
+    exit 0
+fi
+
+INPUT_FILE="$1"
+OUTPUT_FILE="${2:-${INPUT_FILE%.ts}.wasm}"
+
+# Validate input file
+if [ ! -f "$INPUT_FILE" ]; then
+    echo "❌ Error: Input file '$INPUT_FILE' not found"
+    exit 1
+fi
+
+if [[ ! "$INPUT_FILE" == *.ts ]]; then
+    echo "❌ Error: Input file must be a .ts file"
+    exit 1
+fi
+
+# Build arguments
+ASC_ARGS=("$INPUT_FILE" "--target" "release" "--outFile" "$OUTPUT_FILE")
+
+# Parse options
+for arg in "$@"; do
+    case $arg in
+        --optimize)
+            ASC_ARGS+=("-O3")
+            ;;
+        --debug)
+            ASC_ARGS+=("--debug" "--sourceMap")
+            ;;
+        --text)
+            WAT_FILE="${OUTPUT_FILE%.wasm}.wat"
+            ASC_ARGS+=("--textFile" "$WAT_FILE")
+            ;;
+    esac
+done
+
+# Add common flags
+ASC_ARGS+=("--memoryBase" "0" "--importMemory" "--runtime" "stub")
+
+echo "🔨 Compiling $INPUT_FILE -> $OUTPUT_FILE"
+echo "📋 AssemblyScript args: ${ASC_ARGS[*]}"
+
+# Run the compiler
+if npx asc "${ASC_ARGS[@]}"; then
+    echo "✅ Compilation successful!"
+    
+    # Show output file info
+    if [ -f "$OUTPUT_FILE" ]; then
+        SIZE=$(stat -f%z "$OUTPUT_FILE" 2>/dev/null || stat -c%s "$OUTPUT_FILE" 2>/dev/null)
+        echo "📦 Output: $OUTPUT_FILE ($SIZE bytes)"
+    fi
+    
+    # Show text file info if created
+    if [[ " ${ASC_ARGS[*]} " =~ " --textFile " ]]; then
+        WAT_FILE="${OUTPUT_FILE%.wasm}.wat"
+        if [ -f "$WAT_FILE" ]; then
+            echo "📄 Text format: $WAT_FILE"
+        fi
+    fi
+else
+    echo "❌ Compilation failed"
+    exit 1
+fi
